@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100e30">   <!-- cor da barra do navegador no celular. O script troca quando amanhece -->
+<meta name="robots" content="noindex">        <!-- o Google não mostra esta página nas buscas -->
+<title>Uma tulipa para você</title>
+<meta name="description" content="Abra com carinho.">
+
+<!-- O cartãozinho que o WhatsApp mostra junto do link.
+     ▼▼▼ ENDEREÇO DO SITE: a foto só aparece com o endereço completo de onde a página foi publicada ▼▼▼ -->
+<meta property="og:image" content="https://johanfriso.github.io/tulipa/previa.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Uma tulipa para você">
+<meta property="og:description" content="Abra com carinho.">
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- O desenho da aba do navegador, e o ícone de quem guardar a página na tela inicial do iPhone -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M30 38h4v24h-4z' fill='%233f8d57'/><path d='M32 62C18 60 15 50 15 42c9 2 16 9 17 20zM32 62c14-2 17-12 17-20-9 2-16 9-17 20z' fill='%2356ab76'/><path d='M13 8c7 2 11 5 13 9 1-6 3-11 6-15 3 4 5 9 6 15 2-4 6-7 13-9 3 17-4 32-19 32S10 25 13 8z' fill='%23ec2d50'/><path d='M32 6c7 8 10 15 8 23-1 6-4 9-8 11-4-2-7-5-8-11-2-8 1-15 8-23z' fill='%23f5546c'/></svg>">
+<link rel="apple-touch-icon" href="icone.png">
+
+<!--
+  UMA TULIPA PARA VOCÊ
+  © 2026 JohanFriso. Pode usar como modelo, desde que mantenha este crédito (licença CC BY 4.0):
+  https://github.com/JohanFriso/tulipa
+
+  Feita com HTML e CSS, sem nenhum arquivo de imagem. O JavaScript, no fim, dá a partida e cuida dos toques.
+  A página inteira está neste arquivo, até a letra: ela abre pelo link e também sem internet.
+
+  PARA TROCAR A MENSAGEM
+    As linhas da frase estão marcadas com "MENSAGEM AQUI", quase no fim do arquivo.
+
+  A HISTÓRIA
+    1. É noite. O caule cresce levando o botão, e as folhas se desenrolam.
+    2. As seis pétalas se abrem, uma a uma, com uma luz lá dentro, enquanto o dia amanhece.
+    3. O coração sobe de dentro da flor, como um sol nascendo, e cresce.
+    4. A mensagem é escrita, uma linha de cada vez, e o coração rosa nasce numa pequena explosão de coraçõezinhos.
+       O coração bate, e a flor balança na brisa.
+    5. O botão do canto guarda tudo: a mensagem se apaga, o coração volta para dentro da flor e ela se
+       fecha num abraço. Ele continua batendo ali dentro, e a luz mostra. Outro toque, e a flor se abre de novo.
+    6. Um toque no coração solta coraçõezinhos.
+
+  COMO O MOVIMENTO FUNCIONA (e por que não trava)
+    Cada peça que se mexe tem a classe "ator" e só duas poses: aberta, que é o próprio desenho, e fechada,
+    descrita numa regra que começa com ".fechada". Abrir ou fechar é só pôr ou tirar essa palavra da página:
+    a propriedade transition leva cada ator de uma pose à outra, sempre a partir de onde ele está.
+    Os atores só usam transform (posição, tamanho, giro) e opacity (transparência). Essas duas a placa de
+    vídeo faz sozinha, com a peça já pintada. Nenhuma outra propriedade é animada durante a história.
+
+  PROPRIEDADES QUE MAIS APARECEM
+    transform          translate move, scale aumenta ou diminui, rotate gira.
+    transform-origin   o ponto que fica parado enquanto o resto gira ou cresce (a "dobradiça").
+    transition         vai de uma pose à outra aos poucos: duração, ritmo e espera.
+    animation          toca um @keyframes. "backwards" segura o primeiro quadro enquanto a hora dele não chega.
+                       "infinite alternate" vai e volta, sem parar.
+    @keyframes         os quadros de uma animação. Só com o "from" (como começa), o final é o próprio desenho.
+    cubic-bezier()     o ritmo: como sai, como chega, e se passa do ponto e volta, como uma mola.
+    will-change        avisa que a peça vai se mexer, para ela já ficar pronta na placa de vídeo.
+    border-radius      arredonda os cantos. Com um valor para cada canto, desenha pétalas e folhas.
+    gradient           mistura cores: em linha (linear), a partir de um ponto (radial) ou em leque (conic).
+    mask               recorte: só aparece o que está atrás da parte preta (#000) do molde.
+    var(--nome)        um valor guardado com nome. No meio da animação, cada peça usa o seu.
+-->
+
+<!-- A página começa com a flor fechada e à espera. Sem JavaScript, ela mostra direto o final. -->
+<script>document.documentElement.className = 'fechada espera'</script>
+<noscript><style>*, ::before, ::after { animation: none !important } .voltar { display: none }</style></noscript>
+
+<style>
+
+/* ======================================================================
+   1. ROTEIRO: quando cada ator entra e quanto demora
+   ====================================================================== */
+:root {
+  --suave: cubic-bezier(.45, 0, .2, 1);        /* sai devagar e chega devagar */
+  --mola:  cubic-bezier(.4, 0, .25, 1.35);     /* passa um pouquinho do ponto e volta */
+}
+
+/*                                  AO ABRIR                       AO FECHAR
+                                    começa em     demora           começa em      demora          */
+.frente .petala.esquerda         { --abre: 0s;                     --fecha: 1.6s; }
+.frente .petala.direita          { --abre: .42s;                   --fecha: 1.48s; }
+.tras   .petala.esquerda         { --abre: .8s;                    --fecha: 1.38s; }
+.tras   .petala.direita          { --abre: 1.12s;                  --fecha: 1.3s; }
+.tras   .petala.centro           { --abre: 1.4s;                   --fecha: 1.2s; }
+.frente .petala.centro           { --abre: 1.62s;                  --fecha: 1.08s; }
+.petala                          {               --abrindo: 1.6s;                 --fechando: 1.2s; }
+.campo.claro                     { --abre: 0s;   --abrindo: 1.6s;  --fecha: 1.7s; --fechando: 1s; }
+.noite, .estrelas, .campo.escuro { --abre: .4s;  --abrindo: 3.6s;  --fecha: .3s;  --fechando: 2.4s; }
+.camera                          { --abre: 1.3s; --abrindo: 3.2s;  --fecha: .5s;  --fechando: 2.4s; }
+.sobe                            { --abre: 1.5s; --abrindo: 2.7s;  --fecha: .3s;  --fechando: 1.5s; }
+.cresce                          { --abre: 2.3s; --abrindo: 2.5s;  --fecha: .15s; --fechando: 1.35s; }
+.polen                           { --abre: 1.9s; --abrindo: 2.6s;  --fecha: 0s;   --fechando: .9s; }
+.texto                           { --abre: 4.2s; --abrindo: 0s;    --fecha: .5s;  --fechando: 0s; }
+.linha.um                        { --abre: 4.2s;                   --fecha: .2s; }
+.linha.dois                      { --abre: 4.9s;                   --fecha: .1s; }
+.linha                           {               --abrindo: 1.5s;                 --fechando: .5s; }
+.emoji                           { --abre: 5.7s; --abrindo: .9s;   --fecha: 0s;   --fechando: .3s; }
+.nome                            { --abre: 6.5s; --abrindo: .8s;   --fecha: 0s;   --fechando: .3s; }
+
+/* --adianta é quanto da espera pular. O script usa quando o toque chega no meio do caminho.
+   O max(0s, ...) não deixa a espera ficar menor que zero. */
+.ator {
+  will-change: transform;
+  transition-property: transform, opacity;
+  transition-duration: var(--abrindo);
+  transition-delay: max(0s, var(--abre) - var(--adianta, 0s));
+  transition-timing-function: var(--ritmo, var(--suave));
+}
+.fechada .ator {
+  transition-duration: var(--fechando);
+  transition-delay: max(0s, var(--fecha) - var(--adianta, 0s));
+}
+
+/* Enquanto a letra e a primeira pintura não ficam prontas, tudo espera no primeiro quadro. */
+.espera *, .espera ::before, .espera ::after { animation-play-state: paused !important; }
+
+
+/* ======================================================================
+   2. PALCO: a área onde tudo acontece
+   ====================================================================== */
+* { margin: 0; box-sizing: border-box; }
+
+html {
+  color-scheme: dark;                         /* avisa que a página já é escura, para o "modo escuro" do celular não mexer nela */
+  background: #0b1c33;
+  overscroll-behavior: none;                  /* arrastar o dedo para baixo não recarrega a página sem querer */
+  touch-action: manipulation;                 /* dois toques rápidos não dão zoom. O zoom com dois dedos continua */
+  -webkit-tap-highlight-color: transparent;   /* sem o clarão cinza do navegador a cada toque */
+}
+
+.cena {
+  position: fixed; inset: 0;      /* cobre a tela inteira */
+  overflow: hidden;               /* o que passa da borda é cortado, sem barra de rolagem */
+  -webkit-user-select: none; user-select: none;   /* tocar não seleciona o texto */
+
+  /* A régua da cena. Tudo é medido em "em", e aqui 1em é 1% da altura da tela
+     ou 1,7% da largura: vale o menor. Por isso a cena cabe em pé no celular e deitada no PC. */
+  font-size: min(1vh, 1.7vw);
+  font-size: min(1svh, 1.7vw);    /* svh: altura já sem as barras do navegador do celular */
+
+  /* O amanhecer fica pintado no fundo do palco. A noite é uma camada por cima, que some. */
+  background:
+    /* quatro nuvens: manchas ovais. Depois das cores vêm a posição e o tamanho */
+    radial-gradient(50% 50%, #ffdcb490, #ffdcb400) calc(50% - 46em) calc(100% - 31em) / 74em 5em no-repeat,
+    radial-gradient(50% 50%, #ffc9aa80, #ffc9aa00) calc(50% + 56em) calc(100% - 37em) / 90em 6em no-repeat,
+    radial-gradient(50% 50%, #ffa09a66, #ffa09a00) calc(50% + 34em) calc(100% - 50em) / 60em 4em no-repeat,
+    radial-gradient(50% 50%, #f58aa060, #f58aa000) calc(50% - 62em) calc(100% - 56em) / 80em 6em no-repeat,
+    /* o céu do amanhecer, do horizonte dourado até o roxo lá no alto */
+    linear-gradient(to top, #ffe2ae 19em, #ffb37f 28em, #ec6f7b 42em, #98407f 62em, #41286c 94em);
+}
+.fechada .cena { cursor: pointer; }           /* fechada, a flor se abre com um toque em qualquer lugar */
+
+/* Cada peça fica exatamente onde as medidas dela mandam. */
+.cena * { position: absolute; }
+
+/* ::before e ::after são peças extras que o CSS cria sem precisar de HTML. */
+.petala::after, .luz .bate::before, .polen i::before { content: ""; position: absolute; }
+
+
+/* ======================================================================
+   3. NOITE
+   ====================================================================== */
+.noite {
+  inset: 0;
+  background: linear-gradient(to top, #6a3a70 22em, #38265f 42em, #1e1a4a 66em, #100e30 100em);
+}
+
+/* As estrelas: pontinhos com posição (quanto para o lado e quanto para baixo) em porcentagem do céu.
+   São dois grupos que piscam em ritmos diferentes, para o céu parecer vivo. */
+.estrelas { inset: 0 0 46%; }
+.estrelas i {
+  inset: 0;
+  --p: radial-gradient(#fff .1em, #fff0 .14em);    /* estrela pequena */
+  --g: radial-gradient(#fff .17em, #fff0 .21em);   /* estrela grande */
+  background:
+    var(--p) 6% 17%,   var(--g) 17% 57%, var(--p) 24% 7%,  var(--p) 33% 35%, var(--g) 41% 70%,
+    var(--p) 52% 13%,  var(--p) 58% 48%, var(--g) 69% 26%, var(--p) 77% 65%, var(--p) 84% 9%,
+    var(--p) 93% 41%, var(--p) 12% 87%, var(--p) 64% 85%, var(--g) 96% 81%, var(--p) 38% 94%;
+  background-size: .6em .6em; background-repeat: no-repeat;
+  animation: piscar 1.6s ease-in-out infinite alternate;
+}
+.estrelas + .estrelas i {
+  background:
+    var(--p) 11% 37%, var(--g) 21% 24%, var(--p) 29% 76%, var(--p) 37% 19%, var(--p) 46% 30%,
+    var(--p) 49% 56%, var(--g) 61% 6%,  var(--p) 66% 69%, var(--p) 73% 44%, var(--p) 81% 33%,
+    var(--p) 89% 22%, var(--g) 90% 61%, var(--p) 4% 67%,  var(--p) 55% 93%, var(--p) 79% 89%;
+  background-size: .6em .6em; background-repeat: no-repeat;
+  animation-duration: 2.3s;
+}
+
+/* piscar: as estrelas enfraquecem e voltam a brilhar. */
+@keyframes piscar {
+  from { opacity: .4; }
+}
+
+/* A noite do céu, a do campo e as estrelas: visíveis com a flor fechada, transparentes com ela aberta. */
+.noite, .estrelas, .campo { --ritmo: ease-in-out; will-change: opacity; }
+.noite, .estrelas, .campo.escuro { opacity: 0; }
+.fechada :is(.noite, .estrelas, .campo.escuro) { opacity: 1; }
+
+
+/* ======================================================================
+   4. CÂMERA: fica perto da tulipa fechada e se afasta para dar espaço ao coração
+   ====================================================================== */
+.camera {
+  inset: 0;
+  transform-origin: 50% 100%;     /* o chão, no meio da tela, fica parado */
+  will-change: auto;              /* a câmera não é uma peça pintada: quem fica na placa é o que está dentro dela */
+}
+.fechada .camera { transform: scale(1.45); }
+
+
+/* ======================================================================
+   5. CAMPO: fileiras de tulipas que se encontram no horizonte
+   São dois desenhos completos no mesmo lugar, um de dia e um de noite, e um aparece por cima do outro.
+   ====================================================================== */
+.campo {
+  inset: auto 0 0; height: 21em;
+  -webkit-mask: linear-gradient(#0000, #000 3em);                 /* horizonte macio, sem linha dura */
+  mask: linear-gradient(#0000, #000 3em);
+  --faixas:
+    linear-gradient(#ffe2ae 5%, #ffcf9fb0 17%, #ffc19400 48%),    /* névoa dourada, ao longe */
+    linear-gradient(#2a1a4a00 10%, #1d1640cc 95%),                /* sombra, perto de nós */
+    repeating-conic-gradient(from 90deg at 50% -2em,              /* faixas em leque, a partir do horizonte */
+      #b22a56 0 3deg, #2f6b52 3deg 6deg,                          /* tulipas rosa, folhas */
+      #e27a4c 6deg 9deg, #2f6b52 9deg 12deg);                     /* tulipas laranja, folhas */
+  background: var(--faixas);
+}
+.campo.escuro { background: linear-gradient(#6a3a70, #2a1f55e8 30%, #0d1030e0), var(--faixas); }
+
+/* De noite, o campo claro fica apagado. Ele acende antes de a noite ir embora: a primeira luz surge no horizonte. */
+.fechada .campo.claro { opacity: 0; }
+
+
+/* ======================================================================
+   6. PLANTA: um ponto no chão. Caule, folhas e flor são medidos a partir dele
+   O crescimento acontece uma vez só, no começo, e por isso usa animation.
+   ====================================================================== */
+.planta { left: 50%; bottom: 3em; }
+
+/* A planta tem duas camadas, uma atrás do coração e outra na frente. As duas balançam juntas. */
+.camada { animation: balancar 3.6s ease-in-out infinite alternate; }
+
+/* balancar: a brisa. A planta se inclina um pouquinho para cada lado, presa pelo pé. */
+@keyframes balancar {
+  from { transform: rotate(-.9deg); }
+  to   { transform: rotate(.9deg); }
+}
+
+
+/* ---------- Caule ---------- */
+
+/* O desenho é um pedaço de um anel gigante (110em de raio), e por isso sai levemente curvo.
+   As cores vão do verde escuro ao claro e voltam ao escuro, o que dá volume. */
+.caule {
+  left: -1.5em; bottom: 0;
+  width: 4em; height: 30em;
+  background: radial-gradient(circle at -107.5em 50%,
+    #0000 109em, #2c7048 109.08em, #9bd78c 109.7em, #3f8d57 110.3em, #174a33 110.92em, #0000 111em);
+  transform-origin: 50% 100%;     /* cresce a partir do chão */
+  will-change: transform;
+  animation: crescer 2s var(--suave) .2s backwards;
+}
+
+/* crescer: o caule começa com altura zero e estica até o tamanho real. */
+@keyframes crescer {
+  from { transform: scaleY(0); }
+}
+
+
+/* ---------- Flor: o ponto, no topo do caule, onde as pétalas se prendem ---------- */
+
+/* Duração, ritmo e espera iguais aos do caule: assim o botão nunca se solta da ponta dele. */
+.flor {
+  bottom: 27em;
+  animation: brotar 2s var(--suave) .2s backwards;
+}
+
+/* brotar: o botão começa no chão (27em abaixo) e bem pequeno, e sobe enquanto cresce. */
+@keyframes brotar {
+  from { transform: translateY(27em) scale(.15); }
+}
+
+
+/* ---------- Pétalas ---------- */
+
+/* Uma pétala é um quadrado com um canto pontudo e três arredondados. Girado 45 graus, o canto
+   pontudo vira a ponta, e o canto oposto vira a base, presa no topo do caule. */
+.petala {
+  right: 0; bottom: 0;
+  width: 16em; height: 16em;
+  border-radius: 0 100% 35% 65% / 0 65% 35% 100%;   /* curva na horizontal / curva na vertical */
+  transform-origin: 100% 100%;                      /* a dobradiça é a base */
+  transform: rotate(var(--aberta)) scale(var(--tamanho, 1, 1)) rotate(45deg);
+  --ritmo: var(--mola);
+  /* um toque de verde na base, que aparece em todas as pétalas */
+  --verde: radial-gradient(circle at 100% 100%, #4c9152, #9cc76c 8.1%, #d5dc90 11.2%, #d5dc9000 14.4%);
+}
+
+/* Fechada, a pétala fica em pé e estreita, e as seis juntas formam o botão. */
+.fechada .petala {
+  transform: rotate(var(--fechada, 0deg)) scale(var(--botao, .64, .9)) rotate(45deg);
+  --ritmo: cubic-bezier(.45, 0, .2, 1.14);          /* aperta um pouquinho além do ponto, como um abraço */
+}
+
+/* As camadas de cor, de cima para baixo: a nervura do meio, os riscos finos, a luz e a sombra
+   dos lados e a cor da pétala, que vai do amarelo na base ao rosa na ponta. */
+.frente .petala {
+  background: var(--verde),
+    linear-gradient(45deg, #0000 49.4%, #8f0f3e55 50%, #0000 50.6%),
+    repeating-conic-gradient(from 270deg at 100% 100%, #fff0 0 2deg, #ffffff1c 3deg, #fff0 4deg),
+    linear-gradient(45deg, #ffd0c055 6%, #ff8f9000 24% 58%, #6d0838aa 96%),
+    radial-gradient(circle at 100% 100%, #f7e58a 9%, #ff9a56 20%, #ec2d50 46%, #f5546c 78%, #ffa3a0 100%);
+}
+
+/* As pétalas de trás mostram o lado de dentro, mais escuro. */
+.tras .petala {
+  background: var(--verde),
+    repeating-conic-gradient(from 270deg at 100% 100%, #fff0 0 2deg, #ffffff12 3deg, #fff0 4deg),
+    linear-gradient(45deg, #4d063399, #0000 34% 60%, #4d063399),
+    radial-gradient(circle at 100% 100%, #ffc65c 12%, #d3263f 38%, #a80f45 70%, #e2486a 98%);
+}
+
+/* --fechada e --aberta são os ângulos. --botao e --tamanho são o tamanho (largura, altura) fechada e aberta. */
+.frente .petala.esquerda { --fechada: -6deg; --aberta: -33deg; }
+.frente .petala.direita  { --fechada: 6deg;  --aberta: 33deg; }
+.tras   .petala.esquerda { --fechada: -4deg; --aberta: -17deg; --tamanho: 1, 1.06; }
+.tras   .petala.direita  { --fechada: 4deg;  --aberta: 17deg;  --tamanho: 1, 1.06; }
+.tras   .petala.centro   { --aberta: 0deg;   --tamanho: 1.15, 1.12; }
+.frente .petala.centro   { --aberta: 0deg;   --tamanho: 1.25, .84;  --botao: .84, 1; }
+
+/* O botão nasce verde. O verde fica por cima das três pétalas da frente e encolhe em direção à base.
+   Quando termina, sobra o toque de verde que já está pintado na pétala, e esta peça some (opacity: 0). */
+.frente .petala { overflow: hidden; }               /* corta o verde no formato da pétala */
+.frente .petala::after {
+  inset: 0;
+  background: radial-gradient(circle at 100% 100%, #4c9152, #9cc76c 45%, #d5dc90 62%, #d5dc9000 80%);
+  transform-origin: 100% 100%;
+  opacity: 0;
+  animation: amadurecer 1.8s ease-in-out .7s backwards;
+}
+
+/* amadurecer: o verde começa cobrindo a pétala inteira, e o vermelho surge da ponta para a base. */
+@keyframes amadurecer {
+  from { transform: scale(2.2); opacity: 1; }
+  to   { transform: scale(.18); opacity: 1; }
+}
+
+
+/* ---------- Folhas ---------- */
+
+/* Uma folha é um retângulo com dois cantos opostos bem redondos: nos outros dois ficam as pontas. */
+.folha {
+  right: -.4em; bottom: 0;
+  width: 12em; height: 27em;
+  border-radius: 0 100% 0 100%;
+  background:
+    linear-gradient(to top left, #123f3c 4%, #123f3c00 34%),                     /* sombra no pé */
+    repeating-linear-gradient(to top right, #ffffff14 0 .3em, #0000 .3em 1em),   /* riscos finos */
+    linear-gradient(to top right, #1d5f49, #3f9468 49%,                          /* metade escura */
+      #cfeec0 49.6% 50.2%, #56ab76 51%, #8fd19a);                                /* nervura e metade clara */
+  transform-origin: 100% 100%;    /* presa pelo pé */
+  transform: rotate(var(--aberta)) scale(var(--tamanho));
+  will-change: transform;
+  animation: desenrolar 1.9s var(--mola) var(--vez) backwards;
+}
+
+/* desenrolar: a folha começa sem tamanho e junto do caule, e abre para fora enquanto cresce. */
+@keyframes desenrolar {
+  from { transform: rotate(var(--fechada)) scale(0, 0); }
+}
+
+/* --vez é em que segundo a folha sai. A largura negativa (-1) espelha a folha para o outro lado. */
+.folha.esquerda { --vez: .6s;  --fechada: 24deg;  --aberta: -4deg;  --tamanho: 1, 1; }
+.folha.direita  { --vez: .95s; --fechada: -20deg; --aberta: 12deg;  --tamanho: -1, .86; }
+.folha.pequena  { --vez: 1.2s; --fechada: 14deg;  --aberta: -16deg; --tamanho: .62, .5; }
+
+
+/* ======================================================================
+   7. CORAÇÃO E LUZ
+   São duas peças separadas com o mesmo movimento: a luz fica atrás da flor, e o coração
+   fica entre as pétalas de trás e as da frente.
+   ====================================================================== */
+.sol {
+  left: -25em; bottom: 43em;
+  width: 50em; height: 45.7em;
+  animation: acender 1.2s ease-out 2.2s backwards;   /* até o botão chegar ao lugar, coração e luz não existem */
+}
+.sol * { inset: 0; }
+
+/* acender: a luz surge dentro da flor quando ela começa a se abrir. */
+@keyframes acender {
+  from { opacity: 0; }
+}
+
+/* Cada movimento tem a própria caixa, uma dentro da outra: subir, crescer e bater.
+   Assim eles se somam, e o coração já cresce enquanto ainda sobe, sem parar no meio do caminho. */
+.fechada .sobe   { transform: translateY(61.27%); }            /* dentro da flor. Em %, girar o celular não o tira do lugar */
+.cresce          { --ritmo: cubic-bezier(.5, 0, .2, 1.1); }
+.fechada .cresce { transform: scale(.15) rotate(-12deg); --ritmo: var(--suave); }
+
+/* A luz fechada é maior e mais fraca que a do coração: aparece em volta do botão. */
+.luz          { will-change: transform, opacity; }
+.fechada .luz { transform: scale(.42); opacity: .6; }
+
+.bate         { animation: bater 1.9s ease-in-out infinite; }
+.luz .bate    { animation-name: pulsar; }
+
+/* bater: uma batida forte, uma fraca (tum-tum) e uma pausa. */
+@keyframes bater {
+  0%, 26%, 60%, 100% { transform: scale(1); }
+  13%                { transform: scale(1.045); }
+  40%                { transform: scale(1.03); }
+}
+
+/* pulsar: a mesma batida, na luz. */
+@keyframes pulsar {
+  0%, 60%, 100% { transform: scale(1);    opacity: .86; }
+  13%           { transform: scale(1.07); opacity: 1; }
+  26%           { transform: scale(1.01); opacity: .9; }
+  40%           { transform: scale(1.05); opacity: .97; }
+}
+
+/* A luz: um círculo maior que o coração, que vai sumindo até a borda. */
+.luz .bate::before {
+  inset: -20.35em -18.2em;
+  background: radial-gradient(closest-side, #ffd9a0, #ff9f7a99 33%, #ff9d8a44 62%, #ff958a18 82%, #ff8f8a00);
+}
+
+/* O coração é um contorno desenhado por pontos (SVG), nítido em qualquer tamanho: sai da ponta de baixo, sobe
+   reto até o lado esquerdo, faz dois meios círculos (os "a50 50") e desce de volta à ponta. É pintado duas
+   vezes: com a cor, do creme ao rosa (g), e com o reflexo branco (r). Em SVG dentro do CSS, o # se escreve %23. */
+.coracao .bate {
+  cursor: pointer;
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170.7 156.1'><radialGradient id='g' gradientUnits='userSpaceOnUse' cx='71.7' cy='50' r='145.2'><stop stop-color='%23fff8e6'/><stop offset='.32' stop-color='%23ffe6b8'/><stop offset='.58' stop-color='%23ffbd96'/><stop offset='.9' stop-color='%23ff8088'/></radialGradient><radialGradient id='r' gradientUnits='userSpaceOnUse' r='1' cx='0' cy='0' gradientTransform='translate(42.7 31.2) scale(37.6 21.9)'><stop stop-color='%23fff' stop-opacity='.816'/><stop offset='1' stop-color='%23fff' stop-opacity='0'/></radialGradient><defs><path id='c' d='M85.4 156.1 14.6 85.4a50 50 0 0 1 70.8-70.8 50 50 0 0 1 70.7 70.8z'/></defs><use href='%23c' fill='url(%23g)'/><use href='%23c' fill='url(%23r)'/></svg>") 0 0 / 100% 100%;
+}
+
+
+/* ======================================================================
+   8. MENSAGEM
+   ====================================================================== */
+.sol .texto {
+  inset: 13% 5% 27%;              /* a parte larga do coração, onde o texto cabe */
+  display: grid; grid-template-columns: 100%; align-content: center;
+  text-align: center;
+  color: #a3093a;                 /* o vermelho da tulipa */
+  font-family: Yesteryear, "Snell Roundhand", Gabriola, cursive;
+}
+.texto * { position: static; }    /* aqui dentro, uma linha fica embaixo da outra, como num texto comum */
+
+.mensagem       { font-size: 10em; font-weight: 400; line-height: .95; display: grid; grid-template-columns: 100%; }
+.mensagem.longa { font-size: 8.2em; }
+.mensagem span  { display: block; }
+.texto:has(.nome:not(:empty)) { font-size: .76em; }   /* com um nome embaixo, tudo encolhe para caber no coração */
+
+/* Cada linha é escrita da esquerda para a direita, inclinada, como à mão. A linha é um molde duas vezes e meia mais
+   largo que o texto: a metade esquerda deixa ver, a direita esconde. Com a flor fechada, a metade que esconde está
+   sobre o texto. Ao abrir, o molde desliza para a direita, e o texto desliza o mesmo tanto para a esquerda: para
+   quem olha, a frase fica parada, e a parte visível vai passando por ela. */
+.linha {
+  width: 250%; margin: -.25em 0;
+  -webkit-mask: linear-gradient(130deg, #000 47%, #0000 53%);
+  mask: linear-gradient(130deg, #000 47%, #0000 53%);
+  --ritmo: cubic-bezier(.1, .4, .6, 1);     /* o mesmo ritmo no molde e no texto, senão a frase treme */
+  pointer-events: none;                     /* o molde passa da borda do coração, e essa sobra não pode receber o toque */
+}
+.linha > .ator { width: 40%; padding: .25em .15em; }    /* a folga em cima e embaixo evita que o molde corte a letra */
+.fechada .linha         { transform: translateX(-60%); }
+.fechada .linha > .ator { transform: translateX(150%); }
+
+/* O coração rosa começa do nada, cresce até uma vez e meia o tamanho e volta ao normal. Quem faz isso é o ritmo:
+   o 2.6 leva a peça bem além do ponto de chegada. Ele cresce mais para baixo do que para cima, para não encostar na
+   frase. A explosão em volta dele é feita pelo script. */
+.emoji          { width: fit-content; margin: auto; transform-origin: 50% 25%; --ritmo: cubic-bezier(.2, 2.6, .4, 1); }
+.fechada .emoji { transform: scale(0); --ritmo: ease-in; }
+
+.fechada .texto { opacity: 0; transition-delay: var(--fecha); }
+/* ^ A frase se apaga em menos de .5s a partir do toque. Logo depois o texto inteiro sai de cena, e a placa de vídeo
+     não perde tempo com ele enquanto o coração encolhe. Esta espera é fixa: o --adianta não vale para ela. */
+
+/* O coração rosa desenhado: só entra no lugar do 🩷 num celular que não tem esse desenho. */
+.rosa {
+  display: inline-block;
+  width: .95em; height: .87em;
+  vertical-align: -.12em;
+}
+/* Os coraçõezinhos que saltam quando o coração rosa nasce e quando alguém toca no coração. O script cria e apaga cada um. */
+.solto { width: var(--t); aspect-ratio: 170.7 / 156.1; margin: calc(var(--t) / -2); pointer-events: none; }
+.rosa, .solto {
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170.7 156.1'><radialGradient id='g' cx='.36' cy='.24' r='.9'><stop stop-color='%23ff9ad0'/><stop offset='.4' stop-color='%23ff4fa8'/><stop offset='1' stop-color='%23c92f8d'/></radialGradient><path d='M85.4 156.1 14.6 85.4a50 50 0 0 1 70.8-70.8 50 50 0 0 1 70.7 70.8z' fill='url(%23g)'/></svg>") 0 0 / 100% 100%;
+}
+
+.nome { font-size: 6em; line-height: 1.1; will-change: opacity; }
+.nome:empty { display: none; }    /* sem nome escrito, a linha não ocupa espaço */
+.fechada .nome { opacity: 0; }
+
+
+/* ======================================================================
+   9. PÓLEN: coraçõezinhos que sobem da flor
+   ====================================================================== */
+.polen          { bottom: 38em; --ritmo: cubic-bezier(.3, 0, .3, 1); }   /* a boca da flor */
+.fechada .polen { transform: scale(0); --ritmo: cubic-bezier(.5, 0, .7, .4); }   /* todos voltam para dentro dela */
+
+/* No HTML, cada um tem o próprio desvio (--x), o tamanho (--t) e o momento de sair (--vez). */
+.polen i {
+  left: calc(var(--x) * .3);
+  width: var(--t); aspect-ratio: 170.7 / 156.1;
+  opacity: 0;
+  animation: soltar 5s linear var(--vez) infinite;
+}
+.polen i::before {
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170.7 156.1'><path d='M85.4 156.1 14.6 85.4a50 50 0 0 1 70.8-70.8 50 50 0 0 1 70.7 70.8z' fill='%23ffeab8'/></svg>") 0 0 / 100% 100%;
+}
+.polen i::before {
+  inset: 0;
+  animation: flutuar 1.7s ease-in-out calc(var(--vez) * -1) infinite alternate;
+}
+
+/* soltar: nasce na flor, sobe se afastando para o lado, cada vez mais devagar, e some no céu. */
+@keyframes soltar {
+  from { transform: translate(0, 0) scale(0); opacity: 0; }
+  15%  { transform: translate(calc(var(--x) * .15), -8.1em) scale(1); opacity: 1; animation-timing-function: cubic-bezier(.3, .35, .65, 1); }
+  70%  { opacity: .9; }
+  to   { transform: translate(var(--x), -54em) scale(1); opacity: 0; }
+}
+
+/* flutuar: enquanto sobe, balança de um lado para o outro, como uma pluma. */
+@keyframes flutuar {
+  from { transform: translateX(-.8em) rotate(-13deg); }
+  to   { transform: translateX(.8em) rotate(13deg); }
+}
+
+
+/* ======================================================================
+   10. GRAMA: triângulos finos repetidos, em três tamanhos para não parecer padrão
+   ====================================================================== */
+.grama {
+  inset: auto 0 0; height: 7em;
+  will-change: transform;
+  background:
+    conic-gradient(from 163deg at 62% 0, #0b1c33 26deg, #0000 0) 0 100% / 1.7em 4em repeat-x,
+    conic-gradient(from 172deg at 35% 0, #10283c 24deg, #0000 0) .6em 100% / 2.3em 5.4em repeat-x,
+    conic-gradient(from 158deg at 70% 0, #163845 26deg, #0000 0) 1.1em 100% / 3.1em 6.6em repeat-x;
+}
+
+
+/* ======================================================================
+   11. BOTÃO DO CANTO: guarda o coração e fecha a flor, ou abre de novo
+   ====================================================================== */
+.voltar {
+  position: fixed;
+  top:   calc(1rem + env(safe-area-inset-top, 0px));     /* safe-area: longe do recorte da câmera do celular */
+  right: calc(1rem + env(safe-area-inset-right, 0px));
+  width: 3rem; height: 3rem;                  /* 48 pixels, bom de acertar com o dedo */
+  border: 1px solid #ffeab880; border-radius: 50%;
+  background: #1d164080;
+  color: #ffeab8;                             /* a mesma cor do pólen */
+  cursor: pointer;
+  -webkit-user-select: none; user-select: none;
+  transition: scale .4s var(--suave), transform .15s ease-out;
+  animation: surgir 1s 8.8s backwards, liberar 0s 8.8s backwards;   /* só aparece no fim da história */
+}
+.voltar:active        { transform: scale(.9); }                              /* afunda assim que o dedo encosta */
+.voltar:focus-visible { outline: 3px solid #ffeab8; outline-offset: 3px; }   /* para quem usa o teclado */
+@media (hover: hover) and (pointer: fine) {
+  .voltar:hover { background: #1d1640; }      /* só com mouse. No celular, a cor ficaria presa depois do toque */
+}
+
+/* surgir: aparece aos poucos. liberar: antes disso, o botão não pode ser clicado. */
+@keyframes surgir  { from { opacity: 0; } }
+@keyframes liberar { from { visibility: hidden; } }
+
+/* Com a flor fechada, a seta fica espelhada: em vez de "para trás", ela diz "para a frente". */
+.fechada .voltar { scale: -1 1; }
+
+/* A seta: um anel com um dos lados transparente e um triângulo na ponta. */
+.voltar::before, .voltar::after { content: ""; position: absolute; }
+.voltar::before {
+  inset: .85rem;
+  border: .15rem solid; border-left-color: #0000; border-radius: 50%;
+}
+.voltar::after {
+  left: .72rem; top: .94rem;
+  width: .6rem; height: .42rem;
+  background: currentColor;                   /* currentColor: a cor do texto do botão */
+  clip-path: polygon(0 0, 100% 0, 50% 100%);  /* recorta o retângulo em forma de triângulo */
+  transform: rotate(45deg);
+}
+
+
+/* ======================================================================
+   12. PARA QUEM PEDE MENOS MOVIMENTO
+   Quem liga "reduzir movimento" no aparelho ainda vê a história inteira, porque ela é a página.
+   Saem o zoom da câmera, a brisa, a explosão e tudo o que se repetiria para sempre.
+   ====================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .fechada .camera { transform: none; }
+  .camada, .bate, .estrelas i { animation: none; }
+  .polen { display: none; }
+  .emoji { --ritmo: var(--suave); }
+}
+
+</style>
+</head>
+<body>
+
+<main class="cena">
+
+  <div class="noite ator"></div>
+  <div class="estrelas ator"><i></i></div>
+  <div class="estrelas ator"><i></i></div>
+
+  <div class="camera ator">
+    <div class="campo claro ator"></div>
+    <div class="campo escuro ator"></div>
+
+    <!-- A ordem importa: o que vem depois é pintado por cima. O coração fica entre as pétalas
+         de trás e as da frente, e é isso que faz parecer que ele sai de dentro da flor. -->
+    <div class="planta">
+
+      <div class="sol">
+        <div class="sobe ator"><div class="cresce luz ator"><div class="bate"></div></div></div>
+      </div>
+
+      <div class="camada tras">
+        <div class="caule"></div>
+        <div class="folha esquerda"></div>
+        <div class="folha direita"></div>
+        <div class="flor">
+          <div class="petala centro ator"></div>
+          <div class="petala esquerda ator"></div>
+          <div class="petala direita ator"></div>
+        </div>
+      </div>
+
+      <div class="polen ator">
+        <i style="--x: -27em; --t: 3.4em; --vez: 0s"></i>
+        <i style="--x: 30em;  --t: 2.6em; --vez: .7s"></i>
+        <i style="--x: -38em; --t: 2.3em; --vez: 1.4s"></i>
+        <i style="--x: 25em;  --t: 3.8em; --vez: 2.1s"></i>
+        <i style="--x: 42em;  --t: 2.5em; --vez: 2.8s"></i>
+        <i style="--x: -31em; --t: 2.8em; --vez: 3.4s"></i>
+        <i style="--x: -23em; --t: 3.2em; --vez: 4.1s"></i>
+        <i style="--x: 35em;  --t: 3em;   --vez: 4.6s"></i>
+      </div>
+
+      <div class="sol coracao">
+        <div class="sobe ator"><div class="cresce ator"><div class="bate">
+          <div class="texto ator">
+
+            <!-- ▼▼▼ MENSAGEM AQUI: troque só os textos. Cada linha da frase tem o seu lugar ▼▼▼
+                 Frase comprida, que não coube no coração? Use class="mensagem longa". -->
+            <h1 class="mensagem">
+              <span class="linha um ator"><span class="ator">Eu te amo</span></span>
+              <span class="linha dois ator"><span class="ator">Batatinha</span></span>
+              <span class="emoji ator">🩷</span>
+            </h1>
+
+            <!-- NOME (opcional): escreva entre > e < na linha abaixo. Vazio, não aparece nada. -->
+            <p class="nome ator"></p>
+
+          </div>
+        </div></div></div>
+      </div>
+
+      <div class="camada frente">
+        <div class="flor">
+          <div class="petala esquerda ator"></div>
+          <div class="petala direita ator"></div>
+          <div class="petala centro ator"></div>
+        </div>
+        <div class="folha pequena"></div>
+      </div>
+
+    </div>
+
+    <div class="grama"></div>
+  </div>
+
+</main>
+
+<button class="voltar" type="button" aria-pressed="false" aria-label="Fechar a tulipa" title="Fechar ou abrir a tulipa" ontouchstart=""></button>   <!-- no iPhone, o botão só "afunda" (:active) com o ontouchstart -->
+
+<script>
+const pagina  = document.documentElement;
+const cena    = document.querySelector('.cena');
+const botao   = document.querySelector('.voltar');
+const coracao = document.querySelector('.coracao .bate');
+const emoji   = document.querySelector('.emoji');
+const atores  = document.querySelectorAll('.ator');
+const espera  = ms => new Promise(pronto => setTimeout(pronto, ms));
+
+
+/* ---------- 1. A PARTIDA ----------
+   A história só começa com a letra pronta, a página à vista e a primeira pintura feita. Assim o trabalho
+   pesado de abrir a página acontece antes do primeiro movimento, e não durante. */
+async function comecar() {
+  await Promise.race([document.fonts.load('1em Yesteryear').catch(() => {}), espera(2000)]);   // se a letra falhar, começa sem ela
+  await new Promise(requestAnimationFrame);          // só acontece com a página na tela
+  await espera(300);
+  pagina.style.setProperty('--adianta', '-2.2s');    // nesta primeira vez, a flor espera o caule crescer
+  pagina.classList.remove('espera', 'fechada');
+}
+
+/* ---------- 2. ABRIR E FECHAR ----------
+   Basta trocar a classe: o CSS faz o movimento, e nada se acumula de uma vez para a outra. O resto da função é
+   para o toque que chega no meio do caminho: quem está andando dá meia-volta na hora, e quem está parado
+   conta a própria espera a partir daí. */
+function virar() {
+  const fechar  = !pagina.classList.contains('fechada');
+  const entrada = ator => parseFloat(getComputedStyle(ator).getPropertyValue(fechar ? '--fecha' : '--abre'));
+
+  const andando = new Set(document.getAnimations()
+    .filter(a => a.transitionProperty && a.currentTime > a.effect.getTiming().delay)
+    .map(a => a.effect.target));
+  const adianta = Math.max(0, ...[...atores].filter(ator => andando.has(ator)).map(entrada));
+  for (const ator of atores) ator.style.setProperty('--adianta', (andando.has(ator) ? 99 : adianta) + 's');
+
+  pagina.classList.toggle('fechada', fechar);
+  botao.setAttribute('aria-pressed', fechar);
+}
+botao.addEventListener('click', virar);
+
+// A barra do navegador acompanha o céu.
+document.querySelector('.noite').addEventListener('transitionstart', () => {
+  document.querySelector('[name=theme-color]').content = pagina.classList.contains('fechada') ? '#100e30' : '#41286c';
+});
+
+
+/* ---------- 3. CORAÇÕEZINHOS ---------- */
+
+// O coração rosa nasce de uma pequena explosão: na hora em que ele começa a aparecer, eles saltam de onde ele está.
+emoji.addEventListener('transitionstart', () => {
+  const { x, y, width, height } = emoji.getBoundingClientRect();
+  if (!pagina.classList.contains('fechada')) explodir(x + width / 2, y + height / 2, 20, 42);
+});
+
+// Toques na cena. Fechada, a flor se abre. Aberta, o coração responde ao toque.
+cena.addEventListener('click', toque => {
+  if (pagina.classList.contains('espera')) return;
+  if (pagina.classList.contains('fechada')) return virar();
+  if (!coracao.contains(toque.target)) return;
+  navigator.vibrate?.([14, 110, 9]);                 // tum-tum na mão. Só alguns Androids vibram; os outros ignoram
+  explodir(toque.clientX, toque.clientY, 8, 26);
+});
+
+/* Solta coraçõezinhos para todos os lados a partir de um ponto da tela. "alcance" é até onde o mais forte deles chega.
+   Cada um tem dois movimentos ao mesmo tempo, como uma bolinha jogada para o alto: vai para o lado perdendo força
+   (translate) e sobe, para e cai (transform). */
+function explodir(x, y, quantos, alcance) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || cena.querySelectorAll('.solto').length > 40) return;
+  const sorteio = (de, ate) => de + Math.random() * (ate - de);
+  coracao.animate({ scale: [1, 1.07, .99, 1.04, 1] }, { duration: 650, easing: 'ease-in-out' });    // o coração grande bate junto
+
+  for (let i = 0; i < quantos; i++) {
+    const solto  = document.createElement('i'), duration = sorteio(1200, 2000);
+    const angulo = (i + sorteio(-.3, .3)) / quantos * 2 * Math.PI, forca = alcance * sorteio(.4, 1), giro = sorteio(-50, 50);
+    const lado   = Math.cos(angulo) * forca, alto = Math.sin(angulo) * forca + 7, queda = sorteio(12, 26);
+    solto.className = 'solto';
+    solto.style.cssText = `left: ${x}px; top: ${y}px; --t: ${sorteio(2.2, 4.4)}em`;
+    cena.append(solto);
+    solto.animate({ translate: ['0', `${lado}em`] }, { duration, easing: 'cubic-bezier(.1, .7, .4, 1)' });
+    solto.animate([
+      { transform: 'scale(0)', easing: 'cubic-bezier(.1, .7, .4, 1)' },
+      { transform: `translateY(${-alto}em) rotate(${giro}deg) scale(1)`, offset: .4, easing: 'cubic-bezier(.6, 0, .9, .6)' },
+      { opacity: 1, offset: .7 },
+      { transform: `translateY(${queda - alto}em) rotate(${giro * 2}deg) scale(.7)`, opacity: 0 },
+    ], { duration }).onfinish = () => solto.remove();
+  }
+}
+
+
+/* ---------- 4. SE O CELULAR NÃO TEM O 🩷 ----------
+   Celulares mais antigos não têm o desenho do 🩷 e mostrariam um quadradinho. Neles entra o coração feito em CSS.
+   Para descobrir, o emoji é escrito num quadro invisível: um que o aparelho conhece sai colorido, e o quadradinho
+   sai preto, com o vermelho e o verde de cada ponto iguais. */
+function conhece(desenho) {
+  const tela = document.createElement('canvas').getContext('2d');
+  tela.font = '20px sans-serif';
+  tela.fillText(desenho, 0, 20);
+  return tela.getImageData(0, 0, 30, 30).data.some((cor, i, pontos) => i % 4 === 0 && cor !== pontos[i + 1]);
+}
+if (!conhece('🩷')) emoji.innerHTML = emoji.innerHTML.replace('🩷', '<i class="rosa" role="img" aria-label="coração rosa"></i>');
+</script>
+
+<!-- A LETRA da frase (Yesteryear, de Astigmatic, licença livre SIL OFL 1.1), guardada aqui dentro em forma de texto.
+     Vinda junto com a página, ela não depende de outro site e funciona sem internet. Não precisa mexer. -->
+<style>
+@font-face { font-family: Yesteryear; src: url(data:font/woff2;base64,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) format("woff2"); }
+</style>
+
+<script>comecar()</script>   <!-- por último, quando a letra já chegou -->
+
+</body>
+</html>
